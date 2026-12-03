@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font-family: sans-serif; padding: 16px; background: #1e1e1e; color: #eee; }
+  h3 { margin-top: 0; display: inline-block; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; }
+  label { display: block; margin-top: 8px; font-size: 13px; color: #aaa; }
+  input { width: 100%; padding: 6px; box-sizing: border-box; background: #2c2c2c; border: 1px solid #444; color: #fff; border-radius: 4px; }
+  button { margin-top: 14px; margin-right: 8px; padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+  #start { background: #4caf50; color: white; }
+  #stop { background: #e53935; color: white; }
+  #lang { background: #333; color: #eee; border: 1px solid #555; margin-top: 0; padding: 4px 8px; font-weight: normal; }
+  #log { margin-top: 14px; height: 220px; overflow-y: auto; background: #111; padding: 8px; font-size: 12px; border-radius: 4px; white-space: pre-wrap; }
+  footer { margin-top: 16px; font-size: 11px; color: #666; text-align: center; }
+  footer a { color: #888; text-decoration: none; }
+  footer a:hover { color: #bbb; text-decoration: underline; }
+  .logo { display: block; width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 8px; }
+</style>
+</head>
+<body>
+  <img class="logo" src="icon.png" alt="CieslarSpammer">
+  <div class="topbar">
+    <h3>CieslarSpammer</h3>
+    <button id="lang">EN</button>
+  </div>
+
+  <label id="lbl-host">Adres IP serwera</label>
+  <input id="host" value="localhost">
+
+  <label id="lbl-port">Port</label>
+  <input id="port" value="25565">
+
+  <label id="lbl-nick">Prefiks nicków (do nicka zostanie dodany numer, np. Bot_1)</label>
+  <input id="nick" value="Bot">
+
+  <label id="lbl-count">Liczba botów</label>
+  <input id="count" type="number" value="10">
+
+  <label id="lbl-delay">Odstęp między dołączaniem botów (ms)</label>
+  <input id="delay" type="number" value="1500">
+
+  <button id="start">Start</button>
+  <button id="stop">Stop</button>
+
+  <div id="log"></div>
+
+  <footer>made by jankowal2323 — <a href="https://github.com/jankowal2323" target="_blank">github.com/jankowal2323</a></footer>
+
+<script>
+  const mineflayer = require('mineflayer')
+  const { shell } = require('electron')
+  document.querySelectorAll('footer a').forEach(a => {
+    a.addEventListener('click', (e) => {
+      e.preventDefault()
+      shell.openExternal(a.href)
+    })
+  })
+  let bots = []
+  let running = false
+  let lang = 'pl'
+
+  const translations = {
+    pl: {
+      host: 'Adres IP serwera',
+      port: 'Port',
+      nick: 'Prefiks nicków (do nicka zostanie dodany numer, np. Bot_1)',
+      count: 'Liczba botów',
+      delay: 'Odstęp między dołączaniem botów (ms)',
+      start: 'Start',
+      stop: 'Stop',
+      starting: (count, host, port) => `Startuję ${count} botów na ${host}:${port}...`,
+      joined: (name) => `${name} dołączył`,
+      disconnected: (name) => `${name} rozłączony`,
+      error: (name, msg) => `${name}: błąd — ${msg}`,
+      kicked: (name, reason) => `${name}: wyrzucony — ${reason}`,
+      stopped: '--- Zatrzymano wszystkie boty ---',
+      langButton: 'EN'
+    },
+    en: {
+      host: 'Server IP address',
+      port: 'Port',
+      nick: 'Nickname prefix (a number will be added, e.g. Bot_1)',
+      count: 'Number of bots',
+      delay: 'Delay between bots joining (ms)',
+      start: 'Start',
+      stop: 'Stop',
+      starting: (count, host, port) => `Starting ${count} bots on ${host}:${port}...`,
+      joined: (name) => `${name} joined`,
+      disconnected: (name) => `${name} disconnected`,
+      error: (name, msg) => `${name}: error — ${msg}`,
+      kicked: (name, reason) => `${name}: kicked — ${reason}`,
+      stopped: '--- All bots stopped ---',
+      langButton: 'PL'
+    }
+  }
+
+  function applyLanguage() {
+    const t = translations[lang]
+    document.getElementById('lbl-host').textContent = t.host
+    document.getElementById('lbl-port').textContent = t.port
+    document.getElementById('lbl-nick').textContent = t.nick
+    document.getElementById('lbl-count').textContent = t.count
+    document.getElementById('lbl-delay').textContent = t.delay
+    document.getElementById('start').textContent = t.start
+    document.getElementById('stop').textContent = t.stop
+    document.getElementById('lang').textContent = t.langButton
+  }
+
+  document.getElementById('lang').onclick = () => {
+    lang = lang === 'pl' ? 'en' : 'pl'
+    applyLanguage()
+  }
+
+  applyLanguage()
+
+  function log(text) {
+    const el = document.getElementById('log')
+    el.textContent += text + '\n'
+    el.scrollTop = el.scrollHeight
+  }
+
+  function spawnBot(i, host, port, nickPrefix) {
+    if (!running) return
+    const username = `${nickPrefix}_${i}`
+    const bot = mineflayer.createBot({ host, port, username, auth: 'offline' })
+    bots.push(bot)
+
+    bot.on('spawn', () => {
+      log(translations[lang].joined(username))
+      bot._jumpInterval = setInterval(() => {
+        bot.setControlState('jump', true)
+        setTimeout(() => bot.setControlState('jump', false), 300)
+      }, 5000)
+    })
+
+    bot.on('end', () => {
+      clearInterval(bot._jumpInterval)
+      log(translations[lang].disconnected(username))
+      if (running) {
+        setTimeout(() => spawnBot(i, host, port, nickPrefix), 5000)
+      }
+    })
+
+    bot.on('error', (e) => log(translations[lang].error(username, e.message)))
+    bot.on('kicked', (reason) => log(translations[lang].kicked(username, reason)))
+  }
+
+  document.getElementById('start').onclick = () => {
+    if (running) return
+    running = true
+    bots = []
+    document.getElementById('log').textContent = ''
+
+    const host = document.getElementById('host').value.trim()
+    const port = parseInt(document.getElementById('port').value)
+    const nickPrefix = document.getElementById('nick').value.trim() || 'Bot'
+    const count = parseInt(document.getElementById('count').value)
+    const delay = parseInt(document.getElementById('delay').value)
+
+    log(translations[lang].starting(count, host, port))
+    for (let i = 1; i <= count; i++) {
+      setTimeout(() => spawnBot(i, host, port, nickPrefix), i * delay)
+    }
+  }
+
+  document.getElementById('stop').onclick = () => {
+    running = false
+    bots.forEach(b => { try { b.quit() } catch (e) {} })
+    bots = []
+    log(translations[lang].stopped)
+  }
+</script>
+</body>
+</html>

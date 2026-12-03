@@ -1,0 +1,5 @@
+node_modules/
+CieslarSpammer-win32-x64/
+BotTester-win32-x64/
+*.log
+.DS_Store

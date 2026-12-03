@@ -1,0 +1,36 @@
+BOT TESTER — instrukcja
+========================
+Narzędzie do testowania WŁASNEGO serwera Minecraft botami (np. obciążenia,
+pluginów antybotowych itp.). Nie używaj go na cudzych serwerach.
+
+1. Zainstaluj Node.js (jeśli nie masz):
+   https://nodejs.org (wersja LTS)
+
+2. Rozpakuj ten zip w dowolnym folderze.
+
+3. Otwórz terminal / CMD w tym folderze i wpisz:
+   npm install
+
+   (pobierze Electron i mineflayer — potrwa chwilę, wymaga internetu)
+
+4. Uruchom aplikację:
+   npm start
+
+5. W okienku aplikacji możesz zmienić:
+   - Adres IP serwera
+   - Port (domyślnie 25565)
+   - Prefiks nicków botów
+   - Liczbę botów
+   - Odstęp czasowy między dołączaniem kolejnych botów
+
+   Kliknij "Start", żeby boty dołączyły, "Stop" żeby je rozłączyć.
+
+WAŻNE — ustawienia serwera:
+- W pliku server.properties ustaw: online-mode=false
+  (boty bez konta Microsoft inaczej nie wejdą)
+- W pliku spigot.yml zmniejsz connection-throttle,
+  inaczej serwer odrzuci szybko logujące się boty z jednego IP.
+
+Zrobienie pliku .exe (opcjonalnie):
+   npm run build
+   Gotowy plik znajdziesz w folderze BotTester-win32-x64/BotTester.exe
